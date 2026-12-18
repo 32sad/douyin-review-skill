@@ -1,0 +1,6 @@
+mcp>=1.18,<2
+numpy>=1.26,<3
+Pillow>=10
+requests>=2.32,<3
+playwright>=1.45,<2
+filelock>=3.13

@@ -1,0 +1,4 @@
+interface:
+  display_name: "抖音博主与视频分析"
+  short_description: "从抖音主页分析近期十条视频，拆解开场、动效、口播与高赞评论"
+  default_prompt: "用 $douyin-video-analysis 分析这个抖音主页最近十条视频，归纳常用手法，附时间码和反例。"

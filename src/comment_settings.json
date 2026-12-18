@@ -1,0 +1,7 @@
+{
+  "maximum": 50,
+  "reply_limit": 5,
+  "top": 10,
+  "min_likes": 1,
+  "replies": true
+}
