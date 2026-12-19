@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜读 · 作品库</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101417;color:#edf1f4;font:14px/1.6 "Microsoft YaHei UI",sans-serif;color-scheme:dark;--mint:#a0f0cd;--edge:#333c42}main{width:min(1140px,94vw);margin:26px auto 50px}header,.row,nav,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:12px 0 22px}header b{color:var(--mint);font-size:23px;letter-spacing:2px}small,.dim{color:#a5b5bf;font-size:13px}.push{margin-left:auto}
+section,details{padding:22px;background:#1a2024;border:1px solid var(--edge);border-radius:14px;margin:0 0 18px}h1{font-size:23px;line-height:1.4;margin:0 0 17px;font-weight:550}h2{font-size:18px;margin:0}button,a,input,select{font:inherit;color:#edf1f4;border:1px solid #39454b;background:#21292e;border-radius:8px;padding:9px 14px;cursor:pointer;text-decoration:none}input{background:#12171a;cursor:text;min-width:0}input:focus{outline:1px solid var(--mint)}button:hover,a:hover,.on{color:var(--mint);border-color:var(--mint)}.primary{background:var(--mint);color:#102d23;border-color:transparent;font-weight:650}.primary:hover{background:#bcffdd;color:#102d23}
+#source,#query{flex:1;min-width:180px}nav{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0 8px}nav button{padding:13px;text-align:left}nav b{font-size:16px;display:block;margin-bottom:4px}nav small{display:block}.on{background:#243832}#ep,#days,#cap{width:92px}#seq{margin-top:15px}article{padding:17px 0;border-bottom:1px solid #323d42}article:last-child{border:0}article div{flex:1;min-width:200px;overflow-wrap:anywhere}article a,article button{font-size:13px}article strong{font-weight:500;display:block;margin-bottom:3px}.tag{border-radius:5px;padding:4px 8px;color:#a0f0cd;background:#28423a;font-size:12px}.warn{color:#ffcf97}.message{color:#ffcf97;white-space:pre-wrap}progress{width:100%;accent-color:var(--mint);height:6px;display:block}summary{font-size:16px;cursor:pointer}.row+.row{margin-top:13px}.empty{text-align:center;color:#9aaab6;padding:36px}#clear{color:#ffcf97}footer{color:#95a4ae}#results{max-height:520px;overflow:auto}button:disabled{opacity:.55} @media(max-width:720px){nav{grid-template-columns:1fr 1fr}section,details{padding:14px}article{gap:6px}article div{min-width:65%}article a{margin-left:auto}.row{gap:6px}header small{display:none}}
+</style><main><header><b>◩ 镜读</b><small>STUDIO　2.0　 /　 本地拉片工作台</small><span class="push tag">本机处理</span></header>
+<section><h1>分析一段视频</h1><div class="row"><input id="source" placeholder="粘贴抖音分享文案、作品链接、作品 ID 或本机路径"><button id="file">选择文件</button><button class="primary" id="start">开始分析</button></div>
+<nav id="modes"></nav><div id="desc" class="dim"></div><div class="row" id="seq" hidden><input id="series" placeholder="系列名称（可选）"><input type="number" min="1" id="ep" placeholder="集号"><small>填写后加入跨集检索，集号不可重复。</small></div><div class="message" id="msg"></div></section>
+<section><div class="row"><h2>作品库</h2><small id="count"></small><button class="push" id="refresh">刷新</button></div><div id="items"></div></section>
+<details id="research"><summary>连续剧 · 跨集查找</summary><p class="dim">可搜聊天昵称、对白、画面文字及笔记。记录“回收”时填写原伏笔的笔记编号即可关联。</p><div class="row"><select id="shows"></select><input id="query" placeholder="例如 房东、协议、伏笔"><button id="find">查找</button></div><p id="hits" class="dim"></p><div id="results"></div><button id="more" hidden>下一页</button></details>
+<details><summary>缓存设置　<small id="usage"></small></summary><p class="dim">只管理 2.0 下载的媒体。原始文件、旧版缓存、收藏、分析中任务、报告和笔记都保留。启动和任务完成时检查，达到容量上限优先清理最久未用的媒体。当前完成的作品留到下次检查。</p><div class="row"><label><input type="checkbox" id="auto"> 自动清理</label><label>保留天数 <input id="days" type="number" min="1" max="3650"></label><label>容量 GiB <input id="cap" type="number" min=".01" step=".1"></label><button id="config">保存策略</button><button id="clear" class="push">预览并清理未收藏媒体</button></div><div class="message" id="notice"></div></details>
+<footer>原帧分析和全屏识字耗时较长，可关闭页面后再查看。声组、转场和剧情提示均需回看核实。关闭工作台后，本地服务连续 3 小时无请求会退出。</footer></main>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+let mode='motion',modes={quick:['快速浏览','约 6 帧/秒 · 初筛','快速查看片长、运动和声音起点。适合先筛选参考片。'],edit:['剪辑拉片','原帧切点 · 声画节奏','逐帧查找切换，估计运镜、闪白、渐变和声画偏移，附稀疏读屏。'],motion:['动效研究','逐帧光流 · 文字追踪','密集跟踪画面运动和文字。打开报告后可拖框测局部位移、缩放与回弹。'],story:['剧情研究','原帧切点 · 对白与读屏','完整安装（Y）可分析对白、聊天记录、重点片段和跨集线索。']}
+async function api(action,body={}){let r=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,action})});let data=await r.json();if(data.error)throw Error(data.error);return data}
+function choose(m){mode=m;for(let b of $('modes').children)b.className=b.dataset.m===m?'on':'';$('desc').textContent=modes[m][2];$('seq').style.display=m==='story'?'flex':'none';$('seq').hidden=m!=='story'}
+for(let [m,v] of Object.entries(modes)){let b=document.createElement('button');b.innerHTML='<b>'+v[0]+'</b><small>'+v[1]+'</small>';b.dataset.m=m;b.onclick=()=>choose(m);$('modes').append(b)}choose(mode);
+let timer,initial=true,offset=0;
+const mb=b=>(b/1048576).toFixed(1)+' MiB',report=(k,m,t,txt='打开拉片')=>'<a href="review?key='+encodeURIComponent(k)+'&mode='+encodeURIComponent(m)+'&at='+Number(t)+'">'+esc(txt)+'</a>'
+async function refresh(){
+ clearTimeout(timer)
+ try{let data=await api('library'),running=false
+ $('items').innerHTML=data.rows.map(q=>{
+ let ok=q.phase==='完成',busy=!['完成','失败','中断'].includes(q.phase);running||=busy
+ let desc=ok?[q.seconds+' 秒',q.shot_count+' 段',q.ocr_frames+' 次读屏',q.kind,q.media_available?'':'原片不可用'].filter(Boolean).join('　·　'):[q.phase,(q.pct||0)+'%',q.message].filter(Boolean).join('　')
+ let pin=q.can_pin?'<button data-pin="'+q.id+'" data-keep="'+Number(!q.keep)+'">'+(q.keep?'取消收藏':'收藏原片')+'</button>':''
+ return '<article><span class="tag">'+esc(modes[q.mode][0])+'</span><div><strong>'+esc(q.title.slice(0,49))+'</strong><small>'+esc(desc)+'</small>'+(busy?'<progress value="'+(q.pct||0)+'" max="100"></progress>':'')+'</div>'+pin+(ok?report(q.id,q.mode,0):'')+(!busy&&(!ok||!q.media_available)?'<button data-retry="'+q.id+'" data-mode="'+q.mode+'">重新读取</button>':'')+'</article>'}).join('')||'<div class="empty">粘贴链接或选择视频，分析结果会出现在这里。</div>'
+ $('count').textContent=data.rows.length+' 份分析'
+ let prev=$('shows').value;$('shows').innerHTML=data.series.map(v=>'<option value="'+esc(v.series)+'">'+esc(v.series)+' · '+v.episodes+' 集</option>').join('');if(prev)$('shows').value=prev;
+ let a=data.cache;$('usage').textContent='托管媒体 '+mb(a.before)+'　·　预计可释放 '+mb(a.bytes)
+ if(initial){$('days').value=a.policy.days;$('cap').value=a.policy.cap_gib;$('auto').checked=a.policy.enabled;initial=false}
+ if(running)timer=setTimeout(refresh,4000)
+ }catch(e){$('msg').textContent=e.message}}
+$('items').onclick=async e=>{let p=e.target.dataset;try{if(p.pin)await api('pin',{key:p.pin,keep:p.keep==='1'});else if(p.retry)await api('start',{source:p.retry,mode:p.mode});else return;refresh()}catch(e){$('msg').textContent=e.message}}
+$('refresh').onclick=refresh
+$('start').onclick=async()=>{let source=$('source').value.trim();if(!source){$('msg').textContent='请先输入作品或选择文件';return}
+ $('start').disabled=true;$('msg').textContent='正在检查素材…'
+ try{let v=await api('start',{source,mode,series:mode==='story'?$('series').value.trim():'',ep:$('ep').value});$('msg').textContent=v.phase==='完成'?'已找到报告，请在作品库打开。':'已加入任务，可在作品库查看进度。';refresh()}catch(e){$('msg').textContent=e.message}finally{$('start').disabled=false}}
+$('file').onclick=async()=>{try{let v=await api('file');if(v.path)$('source').value=v.path}catch(e){$('msg').textContent=e.message}}
+$('config').onclick=async()=>{try{await api('config',{days:+$('days').value,cap:+$('cap').value,enabled:$('auto').checked});$('notice').textContent='已保存，下次启动或任务完成时生效。';refresh()}catch(e){$('notice').textContent=e.message}}
+$('clear').onclick=async()=>{try{let a=await api('preview');if(!a.items.length){$('notice').textContent='暂无可清理的媒体。';return}
+ if(confirm('清理未收藏的 2.0 媒体，包括未过期文件？\n'+a.items.length+' 个文件，共 '+mb(a.bytes)+'\n'+a.items.slice(0,8).map(v=>v.id).join('\n'))){let v=await api('clean',{confirm:'clear-media'});$('notice').textContent='已释放 '+mb(v.bytes);refresh()}}catch(e){$('notice').textContent=e.message}}
+async function search(start=0){try{let series=$('shows').value;if(!series){$('hits').textContent='先为剧情分析填写系列名称和集号';return}
+ offset=start;let data=await api('series',{series,q:$('query').value,offset});$('hits').textContent=data.total+' 条匹配　·　'+data.open_threads.length+' 条待回收笔记';$('results').innerHTML=[...(offset?[]:data.open_threads.map(v=>({...v,job:data.episodes.find(q=>q.ep===v.ep).job,kind:'待回收',tag:'#'+v.id}))),...data.hits].map(v=>'<article><span class="tag">第 '+Number(v.ep)+' 集</span><div>'+esc(v.body)+'<br><small>'+esc([v.kind,v.tag,v.who].filter(Boolean).join(' · '))+'</small></div>'+report(v.job,'story',v.at,Number(v.at).toFixed(2)+' 秒 ↗')+'</article>').join('');$('results').scrollTop=0;$('more').hidden=offset+data.hits.length>=data.total}catch(e){$('hits').textContent=e.message}}
+$('find').onclick=()=>search();$('more').onclick=()=>search(offset+80);$('query').onkeydown=e=>{if(e.key==='Enter')search()};refresh()
+</script></html>

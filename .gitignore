@@ -26,3 +26,10 @@ mcp-entry.json
 *.srt
 outputs/
 work/
+studio2/data/
+studio2/vendor/
+studio2/models2/
+*.onnx
+*.sqlite3*
+*.pyd
+*.exe
